@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package adminintegration;
+
+option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/adminintegration";
+
+// Настройки интеграций, заданные в админ-панели. Ходит сюда бот
+// Telegram-канала: токен и канал он не хранит у себя, а забирает
+// при старте и по событию integration.updated.
+//
+// Сервис внутренний: порт открыт только в service-network, через
+// traefik наружу не публикуется — ответ содержит токен открытым текстом.
+service IntegrationService {
+  // GetTelegram отдаёт бота и канал. Неподключённая интеграция —
+  // не ошибка: configured = false.
+  rpc GetTelegram(GetTelegramRequest) returns (TelegramIntegration);
+}
+
+message GetTelegramRequest {}
+
+message TelegramIntegration {
+  bool configured = 1;
+  string token = 2;
+  // -100… или @channel.
+  string channel_id = 3;
+  // Растёт с каждой правкой в панели.
+  uint32 version = 4;
+}

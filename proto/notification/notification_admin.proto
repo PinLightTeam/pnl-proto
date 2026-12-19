@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package notificationadmin;
+
+option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/notificationadmin";
+
+// Ручные push-уведомления из админ-панели. Ходит сюда только
+// admin-service: он проверяет права и оркестрирует запросы панели.
+//
+// Отправки системные: настройки «выключить тип» на них не действуют,
+// только общий выключатель устройства. Схлопывания серий нет — это
+// не серия событий, а разовое сообщение администрации.
+service NotificationAdminService {
+  // SendToUser шлёт уведомление на все устройства пользователя и ждёт
+  // результата: устройств у одного человека единицы.
+  rpc SendToUser(SendToUserRequest) returns (SendResult);
+  // Broadcast запускает рассылку всем и отвечает сразу, не дожидаясь
+  // доставки: устройств могут быть тысячи, и ответ не уложился бы
+  // ни в один разумный таймаут.
+  rpc Broadcast(BroadcastRequest) returns (BroadcastAccepted);
+}
+
+message Push {
+  string title = 1;
+  string body = 2;
+  // Полезная нагрузка для приложения, например link → deep link.
+  map<string, string> data = 3;
+}
+
+message SendToUserRequest {
+  uint32 user_id = 1;
+  Push push = 2;
+}
+
+message SendResult {
+  // Всего устройств у пользователя.
+  uint32 devices = 1;
+  uint32 sent = 2;
+  uint32 failed = 3;
+  // Пропущены: уведомления на устройстве выключены целиком.
+  uint32 skipped = 4;
+}
+
+message BroadcastRequest {
+  Push push = 1;
+}
+
+message BroadcastAccepted {
+  // Устройств с включёнными уведомлениями на момент запуска.
+  uint32 devices = 1;
+}

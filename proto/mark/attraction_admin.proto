@@ -1,0 +1,162 @@
+syntax = "proto3";
+
+package markadmin;
+
+option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin";
+
+// Справочник достопримечательностей для админ-панели. Ходит сюда только
+// admin-service: он оркестрирует запросы панели.
+//
+// Отдельно от публичного REST в mark-service (/attraction/list): тот
+// отдаёт только опубликованные объекты одного города и строго для карты.
+// Панели нужен плоский список всех статусов с поиском и постраничностью.
+service AttractionAdminService {
+  rpc ListAttractions(ListAttractionsRequest) returns (ListAttractionsResponse);
+  rpc GetAttraction(GetAttractionRequest) returns (AttractionDetail);
+  rpc CreateAttraction(CreateAttractionRequest) returns (AttractionDetail);
+  rpc UpdateAttraction(UpdateAttractionRequest) returns (AttractionDetail);
+  rpc DeleteAttraction(DeleteAttractionRequest) returns (DeleteAttractionResponse);
+}
+
+// Attraction — строка списка. Слайдов здесь нет, только их число:
+// панели нужен признак наполненности, а не содержимое.
+message Attraction {
+  // Идентификатор — uuid строкой: в protobuf нет своего типа под него.
+  string id = 1;
+  string slug = 2;
+  string name = 3;
+  string city = 4;
+  string category = 5;
+
+  // draft | published | archived.
+  string status = 6;
+
+  // Координаты точки.
+  double latitude = 7;
+  double longitude = 8;
+
+  uint32 slides_count = 9;
+
+  // RFC 3339, UTC.
+  string created_at = 10;
+  string updated_at = 11;
+}
+
+// Блок слайда. Содержимое — свободный JSON: его структура зависит от
+// block_type и остаётся на стороне приложения, поэтому здесь это строка,
+// а не типизированное сообщение.
+message SlideBlock {
+  string id = 1;
+  uint32 position = 2;
+  // attribute | static.
+  string block_type = 3;
+  // JSON-объект строкой.
+  string content = 4;
+}
+
+message Slide {
+  string id = 1;
+  uint32 position = 2;
+  // Длительность показа в миллисекундах.
+  uint32 duration_ms = 3;
+  repeated SlideBlock blocks = 4;
+}
+
+// AttractionDetail — карточка целиком, вместе со слайдами. Отдельно от
+// Attraction: в списке слайды не нужны, а тянуть их на каждую строку
+// значило бы грузить весь справочник ради одной страницы.
+message AttractionDetail {
+  Attraction attraction = 1;
+  repeated Slide slides = 2;
+}
+
+// Фильтры складываются по И. Не присланное не фильтрует.
+message ListAttractionsRequest {
+  // Страницы с единицы; нулевые значения заменяются значениями по умолчанию.
+  uint32 page = 1;
+  uint32 page_size = 2;
+
+  // Поиск по названию и slug, регистр не важен.
+  optional string search = 3;
+
+  optional string city = 4;
+  optional string category = 5;
+
+  // Один статус из draft | published | archived.
+  optional string status = 6;
+
+  // Поле сортировки. Пустое значение — по дате создания, новые сверху.
+  // Неизвестное значение сервер отвергает, а не молча игнорирует:
+  // иначе панель покажет не тот порядок, который просила.
+  optional string sort_by = 7;
+  // true — по убыванию.
+  optional bool sort_desc = 8;
+}
+
+message ListAttractionsResponse {
+  repeated Attraction items = 1;
+  // Всего по фильтру, а не на странице: панели нужно для пагинации.
+  int64 total = 2;
+  uint32 page = 3;
+  uint32 page_size = 4;
+}
+
+message GetAttractionRequest {
+  string id = 1;
+}
+
+// Входные слайды: id не присылается — его присваивает сервис.
+message SlideBlockInput {
+  uint32 position = 1;
+  string block_type = 2;
+  // JSON-объект строкой.
+  string content = 3;
+}
+
+message SlideInput {
+  uint32 position = 1;
+  uint32 duration_ms = 2;
+  repeated SlideBlockInput blocks = 3;
+}
+
+message CreateAttractionRequest {
+  string slug = 1;
+  string name = 2;
+  string city = 3;
+  string category = 4;
+  // true — создать сразу опубликованной; иначе черновик.
+  bool publish = 5;
+
+  double latitude = 6;
+  double longitude = 7;
+
+  repeated SlideInput slides = 8;
+}
+
+// Необязательные поля: не присланное не меняется. Иначе правка одного
+// статуса затирала бы имя и город пустыми строками.
+message UpdateAttractionRequest {
+  string id = 1;
+  optional string slug = 2;
+  optional string name = 3;
+  optional string city = 4;
+  optional string category = 5;
+  optional string status = 6;
+
+  // Координаты меняются только парой: широта без долготы смысла не имеет.
+  optional double latitude = 7;
+  optional double longitude = 8;
+
+  // replace_slides отделяет «слайды не трогать» от «удалить все слайды»:
+  // пустой repeated в protobuf от отсутствующего не отличить.
+  bool replace_slides = 9;
+  repeated SlideInput slides = 10;
+}
+
+message DeleteAttractionRequest {
+  string id = 1;
+}
+
+message DeleteAttractionResponse {
+  bool deleted = 1;
+}

@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package adminpost;
+
+option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/adminpost";
+
+// Результат отправки постов в Telegram-канал. Сообщает бот после каждой
+// публикации и правки: панель показывает, дошёл ли пост до канала.
+//
+// Сервис внутренний, как и IntegrationService: порт только в
+// service-network.
+service PostDeliveryService {
+  // ReportDelivery запоминает результат для версии поста. Отчёт о версии
+  // старше уже известной игнорируется: события бот читает по порядку,
+  // но отчёт мог задержаться на повторах.
+  rpc ReportDelivery(ReportDeliveryRequest) returns (ReportDeliveryResponse);
+}
+
+enum DeliveryStatus {
+  DELIVERY_STATUS_UNSPECIFIED = 0;
+  // Пост в канале в этой версии.
+  DELIVERY_STATUS_DELIVERED = 1;
+  // Telegram отверг пост или правку; причина — в error.
+  DELIVERY_STATUS_FAILED = 2;
+}
+
+message ReportDeliveryRequest {
+  uint32 post_id = 1;
+  // Версия поста из события, которое бот обработал.
+  uint32 version = 2;
+  DeliveryStatus status = 3;
+  // Причина отказа для панели. Без токена бота.
+  string error = 4;
+}
+
+message ReportDeliveryResponse {}

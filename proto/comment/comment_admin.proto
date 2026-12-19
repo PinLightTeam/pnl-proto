@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package commentadmin;
+
+option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/commentadmin";
+
+// Просмотр и модерация комментариев из админ-панели. Ходит сюда только
+// admin-service: он оркестрирует запросы панели.
+//
+// Модерация — снять комментарий и вернуть ошибочно снятый. Удаление
+// мягкое: исходный текст сохраняется, поэтому возврат возможен.
+//
+// Отдельно от публичного REST comment-service: там действует автор
+// и проверяется владение, здесь — администрация, и удалённые
+// комментарии входят в выдачу наравне с живыми.
+service CommentAdminService {
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+  rpc GetComment(GetCommentRequest) returns (Comment);
+  // RemoveComment снимает комментарий. Отвечает им же в новом состоянии:
+  // панель перерисовывает строку по ответу, не делая второй запрос.
+  rpc RemoveComment(RemoveCommentRequest) returns (Comment);
+  rpc RestoreComment(RestoreCommentRequest) returns (Comment);
+}
+
+message Author {
+  uint32 id = 1;
+  string username = 2;
+  string tag = 3;
+  string avatar = 4;
+  // Бейдж администратора у автора комментария.
+  bool is_admin = 5;
+}
+
+message Comment {
+  uint32 id = 1;
+  // Содержимое как его видит читатель: у снятого это заглушка,
+  // а не исходный текст.
+  string content = 2;
+  Author author = 3;
+
+  // Ответ на другой комментарий; 0 у корневого.
+  uint32 parent_id = 4;
+  uint32 depth = 5;
+
+  // active | deleted | removed_by_moderator.
+  string status = 6;
+  // Убран кем угодно либо именно администрацией. Два поля, а не одно:
+  // читателю они выглядят одинаково, но панели нужно отличать
+  // решение администрации от решения автора.
+  bool is_deleted = 7;
+  bool is_removed_by_moderator = 8;
+
+  // Текст до удаления — чтобы решить, возвращать комментарий или нет.
+  // Пусто, если комментарий жив или удалён до появления этого поля.
+  string original_content = 9;
+  // Кто и когда снял. Заполнены только у снятых модератором.
+  uint32 removed_by_user_id = 10;
+  // RFC 3339, UTC. Пустая строка — значения нет.
+  string removed_at = 11;
+
+  int64 likes_count = 12;
+  // Прямые ответы, вместе с удалёнными: ветку панель показывает целиком.
+  int64 replies_count = 13;
+
+  string created_at = 14;
+  string updated_at = 15;
+  string entity_type = 16;
+  uint32 entity_id = 17;
+}
+
+message ListCommentsRequest {
+  // Страницы с единицы; нулевые значения заменяются значениями
+  // по умолчанию.
+  uint32 page = 1;
+  uint32 page_size = 2;
+
+  // К чему относятся комментарии. Тип сущности строкой: в базе лежит
+  // то, что прислал клиент приложения.
+  string entity = 3;
+  uint32 entity_id = 4;
+
+  // Только с этим статусом. Пустая строка не фильтрует.
+  optional string status = 5;
+  // Только снятые модератором. Сильнее status.
+  bool only_removed = 6;
+}
+
+message ListCommentsResponse {
+  repeated Comment items = 1;
+  // Всего по фильтру, а не на странице: панели нужно для пагинации.
+  int64 total = 2;
+  uint32 page = 3;
+  uint32 page_size = 4;
+
+  // Сводка по самой сущности, без учёта фильтра: сколько всего
+  // комментариев у метки и сколько из них снято.
+  int64 total_for_entity = 5;
+  int64 removed_for_entity = 6;
+}
+
+message GetCommentRequest {
+  uint32 id = 1;
+}
+
+message RemoveCommentRequest {
+  uint32 id = 1;
+  // Кто снимает: панель обязана назвать модератора, иначе спросить
+  // за решение будет не с кого.
+  uint32 moderator_id = 2;
+}
+
+message RestoreCommentRequest {
+  uint32 id = 1;
+}

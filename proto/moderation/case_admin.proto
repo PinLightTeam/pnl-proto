@@ -1,0 +1,182 @@
+syntax = "proto3";
+
+package moderationadmin;
+
+option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/moderationadmin";
+
+import "google/protobuf/empty.proto";
+
+// Тикеты модерации для админ-панели. Ходит сюда только admin-service:
+// права на вызовы он проверяет сам, а имя инициатора передаёт в запросе.
+service ModerationAdminService {
+  rpc ListQueue(ListCasesRequest) returns (ListQueueResponse);
+  rpc TakeQueue(TakeQueueRequest) returns (Case);
+  rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
+  rpc ListReportReasons(ListReportReasonsRequest) returns (ListReportReasonsResponse);
+  rpc CreateReportReason(CreateReportReasonRequest) returns (ReportReason);
+  rpc GetReportReason(CatalogItemRequest) returns (ReportReason);
+  rpc UpdateReportReason(UpdateReportReasonRequest) returns (ReportReason);
+  rpc DeleteReportReason(CatalogItemRequest) returns (google.protobuf.Empty);
+  rpc ListVerdictTemplates(ListVerdictTemplatesRequest) returns (ListVerdictTemplatesResponse);
+  rpc CreateVerdictTemplate(CreateVerdictTemplateRequest) returns (VerdictTemplate);
+  rpc GetVerdictTemplate(CatalogItemRequest) returns (VerdictTemplate);
+  rpc UpdateVerdictTemplate(UpdateVerdictTemplateRequest) returns (VerdictTemplate);
+  rpc DeleteVerdictTemplate(CatalogItemRequest) returns (google.protobuf.Empty);
+  rpc ListCases(ListCasesRequest) returns (ListCasesResponse);
+  rpc GetCase(GetCaseRequest) returns (Case);
+  // AssignCase назначает тикет модератору: тикет переходит в pending
+  // и закрепляется за ним. Назначить можно только модератора или выше —
+  // роль проверяется по auth-сервису.
+  rpc AssignCase(AssignCaseRequest) returns (Case);
+  rpc ReviewCase(ReviewCaseRequest) returns (Case);
+}
+
+message CatalogItemRequest { uint32 id = 1; }
+message UpdateReportReasonRequest {
+  uint32 id = 1;
+  string title = 2;
+}
+message UpdateVerdictTemplateRequest {
+  uint32 id = 1;
+  string title = 2;
+  string text = 3;
+}
+
+message ReportReason {
+  uint32 id = 1;
+  string code = 2;
+  string title = 3;
+}
+
+message ListReportReasonsRequest {}
+message ListReportReasonsResponse { repeated ReportReason items = 1; }
+message CreateReportReasonRequest { string title = 1; }
+
+message ListReportsRequest {
+  uint32 queue_id = 1;
+  uint32 case_id = 2;
+  uint32 page = 3;
+  uint32 page_size = 4;
+}
+
+message Report {
+  uint32 id = 1;
+  uint32 reporter_id = 2;
+  uint32 reason_id = 3;
+  string reason_title = 4;
+  string description = 5;
+  string created_at = 6;
+  bool legacy = 7;
+}
+
+message ListReportsResponse {
+  repeated Report items = 1;
+  int64 total = 2;
+  uint32 page = 3;
+  uint32 page_size = 4;
+}
+
+message VerdictTemplate {
+  uint32 id = 1;
+  string title = 2;
+  string text = 3;
+  uint32 created_by = 4;
+  string created_at = 5;
+}
+
+message ListVerdictTemplatesRequest {
+  uint32 page = 1;
+  uint32 page_size = 2;
+}
+
+message ListVerdictTemplatesResponse {
+  repeated VerdictTemplate items = 1;
+  int64 total = 2;
+  uint32 page = 3;
+  uint32 page_size = 4;
+}
+
+message CreateVerdictTemplateRequest {
+  string title = 1;
+  string text = 2;
+  uint32 created_by = 3;
+}
+
+message QueueItem {
+  uint32 id = 1;
+  string entity_type = 2;
+  uint32 entity_id = 3;
+  uint32 author_id = 4;
+  string snapshot = 5;
+  int64 reports_count = 6;
+  string created_at = 7;
+}
+
+message ListQueueResponse {
+  repeated QueueItem items = 1;
+  int64 total = 2;
+  uint32 page = 3;
+  uint32 page_size = 4;
+}
+
+message TakeQueueRequest {
+  uint32 id = 1;
+  uint32 moderator_id = 2;
+}
+
+message Case {
+  uint32 id = 1;
+  // mark | comment.
+  string entity_type = 2;
+  uint32 entity_id = 3;
+  uint32 author_id = 4;
+  // Снимок объекта на момент создания тикета: JSON-строка.
+  string snapshot = 5;
+  // new | pending | rejected | confirmed.
+  string status = 6;
+  // system | moderator — кто принял последнее решение по тикету.
+  string type = 7;
+  // 0 — тикет никому не назначен.
+  uint32 moderator_id = 8;
+  // RFC 3339, UTC.
+  string created_at = 9;
+  string updated_at = 10;
+  // Текст решения; пуст для незавершённых и старых тикетов.
+  string verdict = 11;
+}
+
+message ListCasesRequest {
+  // Страницы с единицы; нулевые значения заменяются значениями по умолчанию.
+  uint32 page = 1;
+  uint32 page_size = 2;
+  // Пустая строка не фильтрует.
+  string status = 3;
+  string entity_type = 4;
+}
+
+message ListCasesResponse {
+  repeated Case items = 1;
+  int64 total = 2;
+  uint32 page = 3;
+  uint32 page_size = 4;
+}
+
+message GetCaseRequest {
+  uint32 id = 1;
+}
+
+message AssignCaseRequest {
+  uint32 id = 1;
+  // Кому назначаем.
+  uint32 moderator_id = 2;
+  // Кто назначает: попадает в лог, чтобы было с кого спросить.
+  uint32 assigned_by = 3;
+}
+
+message ReviewCaseRequest {
+  uint32 id = 1;
+  uint32 moderator_id = 2;
+  // pending takes the case; confirmed and rejected record a decision.
+  string status = 3;
+  string verdict = 4;
+}

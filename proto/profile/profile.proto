@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+
+package profileservice;
+
+option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/profile";
+
+
+
+service ProfileService{
+  rpc GetUserProfileByID(ProfileRequest) returns (ProfileResponse) {}
+  rpc GetUserProfileByIDs(MultipleProfileRequest) returns (MultipleProfileResponse) {}
+  rpc UpdateUserProfile(AdminUpdateProfileRequest) returns (ProfileResponse) {}
+}
+
+message AdminUpdateProfileRequest {
+  uint64 id = 1;
+  string username = 2;
+  string tag = 3;
+}
+
+message ProfileRequest {
+  uint64 id = 1;
+}
+
+message MultipleProfileRequest {
+  repeated ProfileRequest ids = 1;
+}
+
+
+message ProfileResponse {
+  uint64 id = 1;
+  string username = 2;
+  string tag = 3;
+  string avatar = 4;
+
+  // Копия признака администратора из auth-сервиса — для оформления выдачи
+  // (бейдж у автора комментария, метки). Права по нему не проверяются:
+  // значение может отставать от auth.
+  bool is_admin = 5;
+}
+
+message MultipleProfileResponse {
+  repeated ProfileResponse profiles = 1;
+}
