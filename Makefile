@@ -22,7 +22,7 @@ lint:
 	buf lint
 
 breaking:
-	buf breaking --against '.git#branch=main,subdir=proto'
+	buf breaking --against '.git#ref=refs/remotes/origin/main,subdir=proto'
 
 check-generated: generate
 	test -z "$$(git status --porcelain --untracked-files=all -- pkg/pb)"
