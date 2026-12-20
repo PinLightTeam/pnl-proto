@@ -1,13 +1,10 @@
 syntax = "proto3";
 
-
 package profileservice;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/profile";
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/profile";
 
-
-
-service ProfileService{
+service ProfileService {
   rpc GetUserProfileByID(ProfileRequest) returns (ProfileResponse) {}
   rpc GetUserProfileByIDs(MultipleProfileRequest) returns (MultipleProfileResponse) {}
   rpc UpdateUserProfile(AdminUpdateProfileRequest) returns (ProfileResponse) {}
@@ -26,7 +23,6 @@ message ProfileRequest {
 message MultipleProfileRequest {
   repeated ProfileRequest ids = 1;
 }
-
 
 message ProfileResponse {
   uint64 id = 1;

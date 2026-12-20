@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package useradmin;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/useradmin";
-
 import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/useradmin";
 
 // Чтение пользователей для админ-панели. Ходит сюда только admin-service:
 // он дробит запрос панели на мелкие вызовы и выполняет их параллельно.

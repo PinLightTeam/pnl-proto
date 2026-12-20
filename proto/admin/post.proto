@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package adminpost;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/adminpost";
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/adminpost";
 
 // Результат отправки постов в Telegram-канал. Сообщает бот после каждой
 // публикации и правки: панель показывает, дошёл ли пост до канала.

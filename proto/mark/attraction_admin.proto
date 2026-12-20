@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package markadmin;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin";
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/markadmin";
 
 // Справочник достопримечательностей для админ-панели. Ходит сюда только
 // admin-service: он оркестрирует запросы панели.

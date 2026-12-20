@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package userservice;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/user";
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/user";
 
-service UserService{
+service UserService {
   rpc GetUserById(UserRequest) returns (UserResponse) {}
 
   // Итоговые роли и права пользователя — тот же набор, что gateway

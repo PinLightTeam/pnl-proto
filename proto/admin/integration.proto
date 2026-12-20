@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package adminintegration;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/adminintegration";
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/adminintegration";
 
 // Настройки интеграций, заданные в админ-панели. Ходит сюда бот
 // Telegram-канала: токен и канал он не хранит у себя, а забирает

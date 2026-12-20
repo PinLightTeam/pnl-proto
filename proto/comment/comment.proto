@@ -2,10 +2,9 @@ syntax = "proto3";
 
 package commentservice;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/comment";
-
 import "google/protobuf/timestamp.proto";
 
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/comment";
 
 service CommentStatsService {
   rpc GetUserCommentStat(CommentCountRequest) returns (CommentStatsResponse);
@@ -15,7 +14,7 @@ message CommentCountRequest {
   uint64 user_id = 1;
   // Опциональные
   google.protobuf.Timestamp start_date = 2;
-  google.protobuf.Timestamp end_date   = 3;
+  google.protobuf.Timestamp end_date = 3;
   google.protobuf.Timestamp prev_start_date = 4;
   google.protobuf.Timestamp prev_end_date = 5;
 }

@@ -1,0 +1,16 @@
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - MINIMAL
+  # Preserve existing Protobuf packages and source layout during the repository move.
+  except:
+    - DIRECTORY_SAME_PACKAGE
+    - PACKAGE_DIRECTORY_MATCH
+breaking:
+  use:
+    - FILE
+  # shortcut: skip only go_package comparison for the initial module move; remove after this baseline reaches main.
+  except:
+    - FILE_SAME_GO_PACKAGE

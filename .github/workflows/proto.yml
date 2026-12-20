@@ -1,0 +1,42 @@
+name: Validate protobuf contracts
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install pinned tools
+        run: make tools
+
+      - name: Check formatting
+        run: buf format --diff --exit-code proto
+
+      - name: Lint schemas
+        run: make lint
+
+      - name: Check breaking changes
+        run: make breaking
+
+      - name: Verify generated Go code
+        run: make check-generated
+
+      - name: Compile generated packages
+        run: make test

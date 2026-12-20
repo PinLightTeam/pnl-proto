@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package markstat;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markstat";
-
 import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/markstat";
 
 service MarkStatsService {
   rpc GetUserMarksCount(MarksCountRequest) returns (MarksCountResponse);
@@ -22,7 +22,6 @@ message MarksMonthlyActivityRequest {
   uint64 user_id = 1;
   int64 year = 2;
 }
-
 
 message MarkMonthResponse {
   string month = 1;
@@ -67,7 +66,7 @@ message PopularCategoriesItem {
   double percent = 3;
 }
 
-message  PopularCategoriesResponse {
+message PopularCategoriesResponse {
   repeated PopularCategoriesItem categories = 1;
 }
 

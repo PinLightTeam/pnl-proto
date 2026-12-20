@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package commentadmin;
 
-option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/commentadmin";
+option go_package = "github.com/PinLightTeam/pnl-proto/pkg/pb/commentadmin";
 
 // Просмотр и модерация комментариев из админ-панели. Ходит сюда только
 // admin-service: он оркестрирует запросы панели.
